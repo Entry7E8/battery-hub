@@ -46,6 +46,14 @@ test('Bolt scan asks for the rest of a long name and names the card with it', as
   ls._reset();
 });
 
+test('a receiver made for one product names the card after it (K65 PLUS dongle), others keep their name', () => {
+  const table = require('../src/main/hid/drivers/table');
+  const ch = [{ path: 'a', usagePage: 0xff42, usage: 0x01 }];
+  assert.equal(table.cardName({ vendorId: 0x1b1c, productId: 0x2b07, product: 'K65 PLUS Wireless Receiver', channels: ch }), 'K65 PLUS Wireless');
+  assert.equal(table.cardName({ vendorId: 0x1b1c, productId: 0x1b7f, product: 'CORSAIR SLIPSTREAM WIRELESS USB Receiver', channels: ch }), null, 'a Slipstream receiver can hold any mouse');
+  assert.equal(table.cardName({ vendorId: 0x1234, productId: 0x5678, product: 'x', channels: ch }), null);
+});
+
 test('stand-in names are known, so a card saved under one can take the real name later', () => {
   for (const name of ['Unknown device', 'Logitech mouse', 'Logitech keyboard', 'Logitech device']) assert.equal(isPlaceholderName(name), true, name);
   for (const name of ['MX Anywhere 3S', 'K65 PLUS Wireless Receiver', '', null]) assert.equal(isPlaceholderName(name), false, String(name));

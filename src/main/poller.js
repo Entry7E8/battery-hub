@@ -461,6 +461,12 @@ async function pollAllDevices(onUpdate, only = null) {
   const before = store.getDevices();
   for (const d of live) {
     if (before[d.id] && isPlaceholderName(before[d.id].product) && d.product && !isPlaceholderName(d.product)) store.upsertDevice(d.id, { product: d.product });
+    // A receiver made for one product, saved under the name it gives itself ("K65 PLUS Wireless
+    // Receiver"), takes the product's name from its table entry.
+    else if (before[d.id] && before[d.id].driverId === 'tabled' && before[d.id].product === d.product) {
+      const name = require('./hid/drivers/table').cardName(d);
+      if (name) store.upsertDevice(d.id, { product: name });
+    }
   }
   const saved = store.getDevices();
   const usesWindows = Object.values(saved).some((c) => !c.hidden && routesOf(c).some((r) => system.isSystemId(r.id)));

@@ -908,3 +908,21 @@ test('a card saved under a stand-in name takes the name the device list gives la
     delete devices.mouse;
   }
 });
+
+test('a K65 PLUS card saved under its dongle\'s name takes the keyboard\'s name; a name typed or set later stays', async () => {
+  const saved = hidClient.enumerate;
+  const dongle = { id: 'kb', vendorId: 0x1b1c, productId: 0x2b07, product: 'K65 PLUS Wireless Receiver', channels: [{ path: 'a', usagePage: 0xff42, usage: 0x01 }] };
+  try {
+    devices.kb = { id: 'kb', driverId: 'tabled', product: 'K65 PLUS Wireless Receiver', deviceType: 'keyboard' };
+    hidClient.enumerate = async () => [dongle];
+    await pollWithChangeMidRead(() => {}, () => finishRead.resolve({ capacity: 98, charging: false }));
+    assert.equal(devices.kb.product, 'K65 PLUS Wireless');
+    // a card whose name no longer is the dongle's own is left alone
+    devices.kb.product = 'Something else';
+    await pollWithChangeMidRead(() => {}, () => finishRead.resolve({ capacity: 98, charging: false }));
+    assert.equal(devices.kb.product, 'Something else');
+  } finally {
+    hidClient.enumerate = saved;
+    delete devices.kb;
+  }
+});
