@@ -7,6 +7,7 @@ const monitor = require('./monitor');
 const store = require('./store');
 const { pushHistory, isFalseZero, withoutFalseZeros } = require('./history');
 const { isExpectedFailure } = require('./diagnostics');
+const { isPlaceholderName } = require('./hid/names');
 
 // What drivers throw when a receiver or dongle reports the device itself is switched off.
 const TURNED_OFF = /\bis off$/i;
@@ -454,10 +455,12 @@ async function pollAllDevices(onUpdate, only = null) {
     console.error('listing USB devices failed:', e && e.message);
   }
   if (usbListed) await reconcile(live);
-  // A card saved as "Unknown device" takes the name the device list now gives it (Razer ids, #336).
+  // A card saved under a stand-in name ("Unknown device" for Razer ids, #336; "Logitech mouse" for a
+  // Bolt device whose name wasn't read) takes the name the device list now gives it. A name the owner
+  // typed is kept apart (customName) and still wins.
   const before = store.getDevices();
   for (const d of live) {
-    if (before[d.id] && before[d.id].product === 'Unknown device' && d.product !== 'Unknown device') store.upsertDevice(d.id, { product: d.product });
+    if (before[d.id] && isPlaceholderName(before[d.id].product) && d.product && !isPlaceholderName(d.product)) store.upsertDevice(d.id, { product: d.product });
   }
   const saved = store.getDevices();
   const usesWindows = Object.values(saved).some((c) => !c.hidden && routesOf(c).some((r) => system.isSystemId(r.id)));

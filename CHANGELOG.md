@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Fixed
+- A device on a Bolt receiver whose name is longer than 13 characters showed as "Logitech mouse" or "Logitech keyboard" (an MX Anywhere 3S): the receiver gives such a name in two parts, and the second part is asked for now. A card saved under one of these stand-in names takes the real name on its next reading; a name you typed is kept. Tested on an MX Anywhere 3S on a Bolt receiver.
+
 ## [2.1.4] - 2026-12-24
 
 ### Fixed

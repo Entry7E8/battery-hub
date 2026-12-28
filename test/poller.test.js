@@ -889,3 +889,22 @@ test('#601: a 0 % from the receiver of a sleeping headset reads as off and keeps
   assert.equal(devices.mouse.lastReading.capacity, 0);
   delete devices.mouse;
 });
+
+test('a card saved under a stand-in name takes the name the device list gives later', async () => {
+  const saved = hidClient.enumerate;
+  try {
+    devices.mouse = { id: 'mouse', driverId: 'generic', product: 'Logitech mouse' };
+    hidClient.enumerate = async () => [{ id: 'mouse', product: 'MX Anywhere 3S' }];
+    await pollWithChangeMidRead(() => {}, () => finishRead.resolve({ capacity: 80, charging: false }));
+    assert.equal(devices.mouse.product, 'MX Anywhere 3S');
+    // a real name is never replaced, nor by a stand-in; the owner's own name is kept apart
+    devices.mouse.customName = 'Ma souris';
+    hidClient.enumerate = async () => [{ id: 'mouse', product: 'Logitech mouse' }];
+    await pollWithChangeMidRead(() => {}, () => finishRead.resolve({ capacity: 80, charging: false }));
+    assert.equal(devices.mouse.product, 'MX Anywhere 3S');
+    assert.equal(devices.mouse.customName, 'Ma souris');
+  } finally {
+    hidClient.enumerate = saved;
+    delete devices.mouse;
+  }
+});
